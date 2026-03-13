@@ -80,7 +80,8 @@ async def ingest_detected_secrets_storage_only(
                     service_name=secret.type,
                     language=request.retrieval_language,  # Use specified language for storage
                     environment=environment,
-                    region=settings.aws_region
+                    region=settings.aws_region,
+                    secret_name=secret_name
                 )
                 
                 if gen_result["status"] != "success":
@@ -132,8 +133,8 @@ async def ingest_detected_secrets_storage_only(
         for idx, script_info in enumerate(storage_scripts, 1):
             master_script += f"\n# Secret {idx}: {script_info['type']} ({script_info['secret_name']})\n"
             master_script += "# " + "="*70 + "\n"
-            master_script += script_info['script'].replace("\n", "\n# ") + "\n"
-        
+            master_script += "# " + script_info['script'].replace("\n", "\n# ") + "\n"
+
         # Return combined response
         return JSONResponse(content={
             "status": "success" if failed_count == 0 else "partial_success",
@@ -192,7 +193,7 @@ async def ingest_detected_secrets_with_retrieval(
     try:
         start_time = time.time()
         failed_count = 0
-        secret_configs = []
+        storage_scripts = []
         retrieval_examples = {}
         
         remediation_gen = RemediationScriptGenerator()
@@ -210,7 +211,8 @@ async def ingest_detected_secrets_with_retrieval(
                     service_name=secret.type,
                     language=request.retrieval_language,  # Use specified language for storage
                     environment=environment,
-                    region=settings.aws_region
+                    region=settings.aws_region,
+                    secret_name=secret_name
                 )
                 
                 if storage_result["status"] != "success":
@@ -224,12 +226,20 @@ async def ingest_detected_secrets_with_retrieval(
                     service_name=secret.type,
                     language=request.retrieval_language,  # User-specified language
                     environment=environment,
-                    region=settings.aws_region
+                    region=settings.aws_region,
+                    secret_name=secret_name
                 )
                 
                 if retrieval_result["status"] != "success":
                     raise Exception(retrieval_result.get("message", "Retrieval code generation failed"))
                 
+                # Store the generated storage script
+                storage_scripts.append({
+                    "type": secret.type,
+                    "script": storage_result.get("storage_script", ""),
+                    "secret_name": secret_name
+                })
+
                 # Store retrieval examples
                 retrieval_examples[secret_name] = {
                     "language": request.retrieval_language,
@@ -276,8 +286,8 @@ async def ingest_detected_secrets_with_retrieval(
         for idx, script_info in enumerate(storage_scripts, 1):
             master_script += f"\n# Secret {idx}: {script_info['type']} ({script_info['secret_name']})\n"
             master_script += "# " + "="*70 + "\n"
-            master_script += script_info['script'].replace("\n", "\n# ") + "\n"
-        
+            master_script += "# " + script_info['script'].replace("\n", "\n# ") + "\n"
+
         # Build retrieval examples section
         retrieval_section = "\n\n# ============================================================================\n# RETRIEVAL CODE EXAMPLES\n# ============================================================================\n"
         for secret_name, example in retrieval_examples.items():

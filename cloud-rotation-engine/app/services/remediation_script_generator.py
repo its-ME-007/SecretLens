@@ -56,44 +56,44 @@ if __name__ == "__main__":
     # Template for AWS Secrets Manager storage (JavaScript/Node.js)
     STORAGE_SCRIPT_JAVASCRIPT = '''const AWS = require('aws-sdk');
 
-async function storeSecret() {
-  const client = new AWS.SecretsManager({ region: "{region}" });
+async function storeSecret() {{
+  const client = new AWS.SecretsManager({{ region: "{region}" }});
   const secretName = "{secret_name}";
   const secretValue = {secret_value_expr};
-  
-  try {
-    const params = {
+
+  try {{
+    const params = {{
       Name: secretName,
-      SecretString: JSON.stringify({ value: secretValue }),
+      SecretString: JSON.stringify({{ value: secretValue }}),
       Description: "Remediated secret from CodeGuard detection"
-    };
-    
-    try {
+    }};
+
+    try {{
       const response = await client.createSecret(params).promise();
       console.log(`Secret created: ${{response.ARN}}`);
-    } catch (error) {
-      if (error.code === "ResourceExistsException") {
-        const updateParams = {
+    }} catch (error) {{
+      if (error.code === "ResourceExistsException") {{
+        const updateParams = {{
           SecretId: secretName,
-          SecretString: JSON.stringify({ value: secretValue })
-        };
+          SecretString: JSON.stringify({{ value: secretValue }})
+        }};
         const response = await client.updateSecret(updateParams).promise();
         console.log(`Secret updated: ${{response.ARN}}`);
-      } else {
+      }} else {{
         throw error;
-      }
-    }
-  } catch (error) {
+      }}
+    }}
+  }} catch (error) {{
     console.error(`Error: ${{error.message}}`);
     process.exit(1);
-  }
-}
+  }}
+}}
 
-if (require.main === module) {
+if (require.main === module) {{
   storeSecret();
-}
+}}
 
-module.exports = { storeSecret };
+module.exports = {{ storeSecret }};
 '''
     
     # Template for AWS Secrets Manager storage (Go)
@@ -120,9 +120,9 @@ func storeSecret() error {{
     secretName := "{secret_name}"
     secretValue := {secret_value_expr}
     
-    secretData := map[string]interface{{}}{{}}
+    secretData := map[string]interface{{}}{{
         "value": secretValue,
-    }
+    }}
     
     jsonData, err := json.Marshal(secretData)
     if err != nil {{
@@ -238,12 +238,12 @@ def get_secret(secret_name="{secret_name}", region="{region}"):
     # Template for retrieval code (JavaScript/Node.js)
     RETRIEVAL_CODE_JAVASCRIPT = '''const AWS = require('aws-sdk');
 
-async function getSecret(secretName = "{secret_name}", region = "{region}") {
-  const client = new AWS.SecretsManager({ region });
-  const response = await client.getSecretValue({ SecretId: secretName }).promise();
+async function getSecret(secretName = "{secret_name}", region = "{region}") {{
+  const client = new AWS.SecretsManager({{ region }});
+  const response = await client.getSecretValue({{ SecretId: secretName }}).promise();
   const secret = JSON.parse(response.SecretString);
   return secret.value;
-}
+}}
 
 const {service_var} = await getSecret();
 '''
@@ -358,6 +358,7 @@ mark this incident as resolved in your audit dashboard.
         language: str = "python",
         environment: str = "production",
         region: str = "us-east-1",
+        secret_name: Optional[str] = None,
     ) -> dict:
         """
         Generate local remediation scripts for a detected secret.
@@ -376,7 +377,8 @@ mark this incident as resolved in your audit dashboard.
         """
         try:
             # Generate secret name for AWS Secrets Manager
-            secret_name = f"codeguard/{service_name}/{environment}"
+            if secret_name is None:
+                secret_name = f"codeguard/{service_name}/{environment}"
             service_var = service_name.lower().replace("-", "_")
             
             # Generate storage script in specified language
