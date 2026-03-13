@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  rotation-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rotation-engine-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost:8000}
+      - SECRET_KEY=${SECRET_KEY}
+    volumes:
+      - .:/app
+      - /app/__pycache__
+      - /app/cloud-rotation-engine/__pycache__
+    depends_on:
+      - db
+    networks:
+      - rotation-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: postgres:15-alpine
+    container_name: rotation-engine-db
+    environment:
+      POSTGRES_DB: ${DB_NAME:-rotation_engine}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - rotation-network
+    restart: unless-stopped
+
+networks:
+  rotation-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
