@@ -24,7 +24,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app/cloud-rotation-engine
 
 # Install runtime dependencies only (no gcc needed)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -64,4 +64,4 @@ CMD ["gunicorn", \
      "--timeout", "120", \
      "--access-logfile", "-", \
      "--error-logfile", "-", \
-     "cloud_rotation_engine.app.main:app"]
+     "app.main:app"]
